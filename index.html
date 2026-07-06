@@ -1,0 +1,304 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Automation Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-color: #fcfcfc;
+            --text-main: #333333;
+            --text-muted: #666666;
+            --border: #e0e0e0;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --success: #16a34a;
+            --tab-bg: #f3f4f6;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            padding: 20px;
+            font-size: 13px;
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+            background: #fff;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px 20px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        h1 {
+            font-size: 16px;
+            font-weight: 600;
+        }
+
+        .stats {
+            display: flex;
+            gap: 16px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .stat-item span {
+            font-weight: 600;
+        }
+
+        .stat-item.pending-stat span { color: var(--primary); }
+        .stat-item.done-stat span { color: var(--success); }
+
+        /* Tabs */
+        .tabs {
+            display: flex;
+            background: var(--tab-bg);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .tab-btn {
+            padding: 12px 24px;
+            background: none;
+            border: none;
+            border-right: 1px solid var(--border);
+            border-bottom: 2px solid transparent;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--text-muted);
+            transition: all 0.2s;
+        }
+
+        .tab-btn:hover {
+            color: var(--text-main);
+            background: #e5e7eb;
+        }
+
+        .tab-btn.active {
+            background: #fff;
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        /* Tab Content */
+        .tab-content {
+            display: none;
+            padding: 0;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        /* Table */
+        .table-wrapper {
+            overflow-x: auto;
+            max-height: calc(100vh - 160px);
+            overflow-y: auto;
+        }
+
+        .table-wrapper::-webkit-scrollbar { width: 6px; height: 6px; }
+        .table-wrapper::-webkit-scrollbar-track { background: #f1f1f1; }
+        .table-wrapper::-webkit-scrollbar-thumb { background: #ccc; border-radius: 4px; }
+
+        table {
+            width: max-content;
+            border-collapse: collapse;
+            text-align: left;
+        }
+
+        th, td {
+            padding: 8px 12px;
+            border-bottom: 1px solid var(--border);
+            border-right: 1px solid var(--border);
+            white-space: nowrap;
+        }
+
+        th {
+            background: #fafafa;
+            color: var(--text-muted);
+            font-weight: 500;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            box-shadow: 0 1px 0 var(--border);
+        }
+
+        th:last-child, td:last-child {
+            border-right: none;
+        }
+        
+        .sticky-action {
+            position: sticky;
+            right: 0;
+            background: #fff;
+            border-left: 2px solid var(--border);
+            z-index: 5;
+            text-align: center;
+        }
+        
+        th.sticky-action {
+            background: #fafafa;
+            z-index: 15;
+        }
+
+        tbody tr:hover {
+            background: #f8fafc;
+        }
+
+        tbody tr:hover .sticky-action {
+            background: #f8fafc;
+        }
+
+        .action-btn {
+            background: var(--primary);
+            color: #fff;
+            border: none;
+            padding: 4px 10px;
+            border-radius: 4px;
+            font-size: 11px;
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .action-btn:hover {
+            background: var(--primary-hover);
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header>
+            <h1>Bot Dashboard</h1>
+            <div class="stats">
+                <div class="stat-item pending-stat">Pending: <span id="count-pending">0</span></div>
+                <div class="stat-item done-stat">Done: <span id="count-done">0</span></div>
+            </div>
+        </header>
+
+        <div class="tabs">
+            <button class="tab-btn active" onclick="switchTab('pending')">Pending Data</button>
+            <button class="tab-btn" onclick="switchTab('done')">Done Data</button>
+        </div>
+
+        <div id="tab-pending" class="tab-content active">
+            <div class="table-wrapper">
+                <table id="table-pending">
+                    <thead>
+                        <tr id="thead-pending">
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-pending">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="tab-done" class="tab-content">
+            <div class="table-wrapper">
+                <table id="table-done">
+                    <thead>
+                        <tr id="thead-done">
+                        </tr>
+                    </thead>
+                    <tbody id="tbody-done">
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load the generated real data -->
+    <script src="data.js"></script>
+
+    <script>
+        let pendingData = [...rawData];
+        let doneData = [];
+
+        function initTables() {
+            const trHeadPending = document.getElementById('thead-pending');
+            const trHeadDone = document.getElementById('thead-done');
+            
+            let headHTML = exactColumns.map(col => `<th>${col}</th>`).join('');
+            
+            trHeadPending.innerHTML = headHTML + `<th class="sticky-action">Action</th>`;
+            trHeadDone.innerHTML = headHTML;
+
+            renderPending();
+            renderDone();
+        }
+
+        function renderPending() {
+            const tbody = document.getElementById('tbody-pending');
+            tbody.innerHTML = '';
+            
+            pendingData.forEach((row, index) => {
+                let tr = document.createElement('tr');
+                let tdHTML = row.map(cell => `<td>${cell}</td>`).join('');
+                
+                tdHTML += `<td class="sticky-action"><button class="action-btn" onclick="simulateFill(${index})">Fill Form</button></td>`;
+                tr.innerHTML = tdHTML;
+                tbody.appendChild(tr);
+            });
+            
+            document.getElementById('count-pending').innerText = pendingData.length;
+        }
+
+        function renderDone() {
+            const tbody = document.getElementById('tbody-done');
+            tbody.innerHTML = '';
+            
+            doneData.forEach(row => {
+                let tr = document.createElement('tr');
+                tr.innerHTML = row.map(cell => `<td>${cell}</td>`).join('');
+                tbody.appendChild(tr);
+            });
+            
+            document.getElementById('count-done').innerText = doneData.length;
+        }
+
+        function simulateFill(index) {
+            const item = pendingData.splice(index, 1)[0];
+            doneData.unshift(item);
+            
+            renderPending();
+            renderDone();
+        }
+
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            
+            if(tabName === 'pending') {
+                document.querySelector('.tab-btn:nth-child(1)').classList.add('active');
+                document.getElementById('tab-pending').classList.add('active');
+            } else {
+                document.querySelector('.tab-btn:nth-child(2)').classList.add('active');
+                document.getElementById('tab-done').classList.add('active');
+            }
+        }
+
+        // Initialize when window loads
+        window.onload = initTables;
+    </script>
+</body>
+</html>
